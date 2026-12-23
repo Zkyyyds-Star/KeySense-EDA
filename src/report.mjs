@@ -320,7 +320,7 @@ export function renderReport(result) {
 </nav></header>
 <main class="container" id="panel">${reportPanel(result)}</main>
 <footer class="container"><strong>估算条件</strong>　上拉与 ADC 参考电压同源，各支路为理想常开双端按键。只比较单键与其余单键、双键及空闲状态。<br>
-结果为静态估算，未计入触点电阻、抖动或动态响应。试算保留原容差，不改写工程。改图后请重新核验，并在实物上确认。</footer>
+只识别采样网络上可达的支路，请对照设计核实按键数。结果为静态估算，未计入触点电阻、抖动或动态响应。试算保留原容差，不改写工程。改图后请重新核验，并在实物上确认。</footer>
 <script type="application/json" id="model">${data}</script>
 <script>
 (() => {

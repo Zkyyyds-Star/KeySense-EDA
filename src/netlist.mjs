@@ -105,6 +105,8 @@ export function extractCircuit(data, options = {}) {
   }
   requireData(!sense || sensed, '指定的 ADC 输入 ' + sense + ' 不在采样网络上');
   requireData(pullup && keys.length, '没有找到连接 ' + vcc + ' 的唯一上拉电阻或有效按键支路');
+  requireData(options.expect == null || options.expect === keys.length,
+    '预期 ' + options.expect + ' 个按键，实际只识别到 ' + keys.length + ' 个。请检查采样网络处的断线或额外支路');
   keys.sort((a,b)=>a.ref.localeCompare(b.ref,'en',{numeric:true}));
   return {net,vcc,gnd,sense:sense||null,pullup,keys};
 }

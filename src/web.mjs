@@ -13,6 +13,7 @@ export function startWeb(check, renderReport, samples) {
     return {
       net: text('net'), vcc: text('vcc'), gnd: text('gnd'),
       sense: text('sense') || undefined,
+      expect: text('expect') ? field('expect').valueAsNumber : undefined,
       bits: field('bits').valueAsNumber, margin: field('margin').valueAsNumber,
       tolerance: text('tolerance') ? field('tolerance').valueAsNumber / 100 : undefined,
     };
@@ -54,7 +55,7 @@ export function startWeb(check, renderReport, samples) {
     report = renderReport(result);
     const { net, vcc, gnd, bits, margin, tolerance, sense } = options;
     const tol = tolerance === undefined ? '采用网表容差' : '缺省容差 ±' + field('tolerance').value + '%';
-    get('summary').textContent = [net, sense, vcc + ' / ' + gnd, bits + ' 位', '余量 ±' + margin + ' 码', tol,
+    get('summary').textContent = [net, sense, vcc + ' / ' + gnd, bits + ' 位', '余量 ±' + margin + ' 码', tol, options.expect ? '预期 ' + options.expect + ' 键' : '',
       '常开双端按键 · 共用上拉 · 参考同源'].filter(Boolean).join('　');
     get('alert').hidden = true;
     get('dirty').hidden = true;

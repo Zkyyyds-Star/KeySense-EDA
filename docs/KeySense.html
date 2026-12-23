@@ -108,10 +108,10 @@ iframe{display:block;border:0;width:100%;height:900px;background:#f3f6f8}
         <label>ADC 位数<input name="bits" type="number" min="2" max="24" step="1" value="12" required></label>
         <label>额外余量（± 码）<input name="margin" type="number" min="0" step="1" value="2" required></label>
         <label>缺省容差（± %）<input name="tolerance" type="number" min="0" max="20" step="any" placeholder="未注明时要求复核"></label>
-        <p class="hint rule">缺省容差仅补充网表中的空值。仅在确认采样引脚为高阻输入时填写位号与脚号。</p>
+        <label>预期按键数（选填）<input name="expect" type="number" min="1" max="16" step="1" placeholder="检查是否遗漏整条支路"></label>
       </div>
       <div class="row">
-        <p class="hint">支持嘉立创专业版 .enet 2.x。按键须为常开双端，各支路独立串接电阻到地，上拉电源与 ADC 参考同源。</p>
+        <p class="hint">缺省容差只补充网表空值。仅在确认 ADC 输入为高阻时填写引脚。建议填写预期按键数，检测完全断开的支路。</p>
         <div class="row">
           <button id="restore-options" type="button">恢复默认参数</button>
           <button type="submit" class="primary">应用并复算</button>
@@ -235,6 +235,8 @@ function extractCircuit(data, options = {}) {
   }
   requireData(!sense || sensed, '指定的 ADC 输入 ' + sense + ' 不在采样网络上');
   requireData(pullup && keys.length, '没有找到连接 ' + vcc + ' 的唯一上拉电阻或有效按键支路');
+  requireData(options.expect == null || options.expect === keys.length,
+    '预期 ' + options.expect + ' 个按键，实际只识别到 ' + keys.length + ' 个。请检查采样网络处的断线或额外支路');
   keys.sort((a,b)=>a.ref.localeCompare(b.ref,'en',{numeric:true}));
   return {net,vcc,gnd,sense:sense||null,pullup,keys};
 }
@@ -715,7 +717,7 @@ function renderReport(result) {
 </nav></header>
 <main class="container" id="panel">${reportPanel(result)}</main>
 <footer class="container"><strong>估算条件</strong>　上拉与 ADC 参考电压同源，各支路为理想常开双端按键。只比较单键与其余单键、双键及空闲状态。<br>
-结果为静态估算，未计入触点电阻、抖动或动态响应。试算保留原容差，不改写工程。改图后请重新核验，并在实物上确认。</footer>
+只识别采样网络上可达的支路，请对照设计核实按键数。结果为静态估算，未计入触点电阻、抖动或动态响应。试算保留原容差，不改写工程。改图后请重新核验，并在实物上确认。</footer>
 <script type="application/json" id="model">${data}<\/script>
 <script>
 (() => {
@@ -758,6 +760,7 @@ function startWeb(check, renderReport, samples) {
     return {
       net: text('net'), vcc: text('vcc'), gnd: text('gnd'),
       sense: text('sense') || undefined,
+      expect: text('expect') ? field('expect').valueAsNumber : undefined,
       bits: field('bits').valueAsNumber, margin: field('margin').valueAsNumber,
       tolerance: text('tolerance') ? field('tolerance').valueAsNumber / 100 : undefined,
     };
@@ -799,7 +802,7 @@ function startWeb(check, renderReport, samples) {
     report = renderReport(result);
     const { net, vcc, gnd, bits, margin, tolerance, sense } = options;
     const tol = tolerance === undefined ? '采用网表容差' : '缺省容差 ±' + field('tolerance').value + '%';
-    get('summary').textContent = [net, sense, vcc + ' / ' + gnd, bits + ' 位', '余量 ±' + margin + ' 码', tol,
+    get('summary').textContent = [net, sense, vcc + ' / ' + gnd, bits + ' 位', '余量 ±' + margin + ' 码', tol, options.expect ? '预期 ' + options.expect + ' 键' : '',
       '常开双端按键 · 共用上拉 · 参考同源'].filter(Boolean).join('　');
     get('alert').hidden = true;
     get('dirty').hidden = true;

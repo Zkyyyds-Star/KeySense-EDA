@@ -12,6 +12,7 @@ export const help = [
   '  --bits 12 --margin 2                ADC 位数、额外误差（码）',
   '  --tolerance 1                       只为缺容差的电阻补充 ±1%',
   '  --sense U1.3                        已确认的高阻 ADC 输入，默认不忽略任何负载',
+  '  --expect 3                          要求识别指定数量的支路，避免漏检完全断线的按键',
   '  --cli <lceda-pro 路径> --sheet Board1   直接读取嘉立创工程时使用',
   '  --out out                           报告目录',
   '返回值 0 通过，1 发现重叠，2 需要复核，3 输入或执行失败',
@@ -24,7 +25,7 @@ function numeric(value, name) {
 }
 
 export async function run(argv) {
-  const options = Object.fromEntries('net vcc gnd sense bits margin tolerance cli sheet out'.split(' ').map(k=>[k,{type:'string'}]));
+  const options = Object.fromEntries('net vcc gnd sense bits margin tolerance expect cli sheet out'.split(' ').map(k=>[k,{type:'string'}]));
   const {values:v,positionals} = parseArgs({args:argv,options:{...options, help:{type:'boolean',short:'h'}},allowPositionals:true});
   if (v.help) { console.log(help); return 0; }
   if (positionals.length !== 1) throw new Error(help);
@@ -36,6 +37,7 @@ export async function run(argv) {
     if (pct > 20) throw new Error('--tolerance 范围为 0 至 20（百分数）');
     config.tolerance = pct/100;
   }
+  config.expect = numeric(v.expect,'expect');
   let data;
   switch(ext.toLowerCase()) {
     case '.enet':
@@ -50,7 +52,7 @@ export async function run(argv) {
     default: throw new Error('输入须为嘉立创专业版 .enet 网表或完整工程的 .eprj3 索引');
   }
   const source = basename(path);
-  const result = check(data,config,source);
+  const result = check(data,config,source + (v.sheet ? ' · ' + v.sheet : ''));
   const tag = (v.sheet || '').replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,64);
   const dir = v.out || 'out';
   const stem = join(dir,basename(path,ext) + (tag ? '-' + tag : ''));

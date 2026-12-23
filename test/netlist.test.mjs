@@ -8,6 +8,14 @@ function fixture(name='conflict') {
   return JSON.parse(readFileSync(new URL('../examples/'+name+'.enet',import.meta.url),'utf8'));
 }
 const part = (data,ref)=>Object.values(data.components).find(x=>x.props.Designator===ref);
+test('指定预期按键数后，采样端断开整条支路也要提示复核',()=>{
+  const d=fixture('normal');
+  assert.equal(check(d,{expect:3}).status,'pass');
+  Object.values(part(d,'R4').pinInfoMap).find(p=>p.net==='ADC_KEY').net='';
+  const result=check(d,{expect:3});
+  assert.equal(result.status,'review');
+  assert.match(result.reason,/预期 3.*2 个/);
+});
 test('四份嘉立创网表读取，支路顺序与元件字典插入顺序无关',()=>{
   for (const [file,expected] of Object.entries({conflict:'conflict',fixed:'pass',normal:'pass',broken:'review'})){
     const data=fixture(file);
