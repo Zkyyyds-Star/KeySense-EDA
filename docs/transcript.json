@@ -1,0 +1,53 @@
+[
+  {
+    "cmd": "node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board1 --expect 3",
+    "ms": 8935,
+    "stdout": [
+      "KeySense | KeySense-ADC-3keys.eprj3 / Board1 | CONFLICT",
+      "ADC_KEY  R1=10000Ω  12 bit  ±2 码",
+      "SW1 / R2=2000Ω    SW2 / R3=3000Ω    SW3 / R4=1200Ω",
+      "误判风险  SW3 ↔ SW1+SW2  重叠 428–449",
+      "候选值  R4  1200Ω → 1100Ω  复算后最小间隔 11 个空码",
+      "报告  out\\KeySense-ADC-3keys-Board1.html"
+    ],
+    "exit": 1,
+    "id": "conflict"
+  },
+  {
+    "cmd": "node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board2 --expect 3",
+    "ms": 8720,
+    "stdout": [
+      "KeySense | KeySense-ADC-3keys.eprj3 / Board2 | PASS",
+      "ADC_KEY  R1=10000Ω  12 bit  ±2 码",
+      "SW1 / R2=2000Ω    SW2 / R3=3000Ω    SW3 / R4=1100Ω",
+      "未发现单键误判  最小间隔 11 个空码",
+      "报告  out\\KeySense-ADC-3keys-Board2.html"
+    ],
+    "exit": 0,
+    "id": "fixed"
+  },
+  {
+    "cmd": "node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board3 --expect 3",
+    "ms": 9216,
+    "stdout": [
+      "KeySense | KeySense-ADC-3keys.eprj3 / Board3 | PASS",
+      "ADC_KEY  R1=10000Ω  12 bit  ±2 码",
+      "SW1 / R2=2000Ω    SW2 / R3=3000Ω    SW3 / R4=1500Ω",
+      "未发现单键误判  最小间隔 72 个空码",
+      "报告  out\\KeySense-ADC-3keys-Board3.html"
+    ],
+    "exit": 0,
+    "id": "normal"
+  },
+  {
+    "cmd": "node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board4 --expect 3",
+    "ms": 9693,
+    "stdout": [
+      "KeySense | KeySense-ADC-3keys.eprj3 / Board4 | REVIEW",
+      "待复核  SW3 存在悬空引脚或两端同网",
+      "报告  out\\KeySense-ADC-3keys-Board4.html"
+    ],
+    "exit": 2,
+    "id": "broken"
+  }
+]

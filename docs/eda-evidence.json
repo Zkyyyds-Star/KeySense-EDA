@@ -1,0 +1,265 @@
+{
+  "editor": "4.1.128",
+  "boards": [
+    {
+      "board": "Board1",
+      "schematic": "Schematic1",
+      "netlist": "conflict.enet",
+      "issues": [
+        {
+          "type": "warn",
+          "rule": "SHOWDANDLING",
+          "primitives": [
+            {
+              "primitiveId": "802ff79587274d02",
+              "sheet": "dd27bec9eb356f8a",
+              "name": "$1N1"
+            }
+          ]
+        }
+      ],
+      "connections": [
+        [
+          "R1",
+          "10kΩ",
+          "VCC",
+          "ADC_KEY"
+        ],
+        [
+          "R2",
+          "2kΩ",
+          "ADC_KEY",
+          "$1N3"
+        ],
+        [
+          "R3",
+          "3kΩ",
+          "ADC_KEY",
+          "$1N5"
+        ],
+        [
+          "R4",
+          "1.2kΩ",
+          "ADC_KEY",
+          "$1N7"
+        ],
+        [
+          "SW1",
+          "",
+          "$1N3",
+          "GND"
+        ],
+        [
+          "SW2",
+          "",
+          "$1N5",
+          "GND"
+        ],
+        [
+          "SW3",
+          "",
+          "$1N7",
+          "GND"
+        ]
+      ]
+    },
+    {
+      "board": "Board2",
+      "schematic": "Schematic2",
+      "netlist": "fixed.enet",
+      "issues": [
+        {
+          "type": "warn",
+          "rule": "SHOWDANDLING",
+          "primitives": [
+            {
+              "primitiveId": "430341ca4dd6ee9b",
+              "sheet": "6b4869af7285835d",
+              "name": "$1N1"
+            }
+          ]
+        }
+      ],
+      "connections": [
+        [
+          "R1",
+          "10kΩ",
+          "VCC",
+          "ADC_KEY"
+        ],
+        [
+          "R2",
+          "2kΩ",
+          "ADC_KEY",
+          "$1N3"
+        ],
+        [
+          "R3",
+          "3kΩ",
+          "ADC_KEY",
+          "$1N5"
+        ],
+        [
+          "R4",
+          "1.1kΩ",
+          "ADC_KEY",
+          "$1N7"
+        ],
+        [
+          "SW1",
+          "",
+          "$1N3",
+          "GND"
+        ],
+        [
+          "SW2",
+          "",
+          "$1N5",
+          "GND"
+        ],
+        [
+          "SW3",
+          "",
+          "$1N7",
+          "GND"
+        ]
+      ]
+    },
+    {
+      "board": "Board3",
+      "schematic": "Schematic3",
+      "netlist": "normal.enet",
+      "issues": [
+        {
+          "type": "warn",
+          "rule": "SHOWDANDLING",
+          "primitives": [
+            {
+              "primitiveId": "64b1c1e02bc61359",
+              "sheet": "fd3b1c6cb6815a04",
+              "name": "$1N1"
+            }
+          ]
+        }
+      ],
+      "connections": [
+        [
+          "R1",
+          "10kΩ",
+          "VCC",
+          "ADC_KEY"
+        ],
+        [
+          "R2",
+          "2kΩ",
+          "ADC_KEY",
+          "$1N3"
+        ],
+        [
+          "R3",
+          "3kΩ",
+          "ADC_KEY",
+          "$1N5"
+        ],
+        [
+          "R4",
+          "1.5kΩ",
+          "ADC_KEY",
+          "$1N7"
+        ],
+        [
+          "SW1",
+          "",
+          "$1N3",
+          "GND"
+        ],
+        [
+          "SW2",
+          "",
+          "$1N5",
+          "GND"
+        ],
+        [
+          "SW3",
+          "",
+          "$1N7",
+          "GND"
+        ]
+      ]
+    },
+    {
+      "board": "Board4",
+      "schematic": "Schematic4",
+      "netlist": "broken.enet",
+      "issues": [
+        {
+          "type": "warn",
+          "rule": "SHOWDANDLING",
+          "primitives": [
+            {
+              "primitiveId": "6f260bf2a662fb78",
+              "sheet": "7939b0c58bc7f29d",
+              "name": "$1N1"
+            }
+          ]
+        },
+        {
+          "type": "warn",
+          "rule": "CHECKFLOATPIN",
+          "primitives": [
+            {
+              "primitiveId": "799fa033160897d5-e3",
+              "sheet": "7939b0c58bc7f29d",
+              "designator": "SW3",
+              "name": "2"
+            }
+          ]
+        }
+      ],
+      "connections": [
+        [
+          "R1",
+          "10kΩ",
+          "VCC",
+          "ADC_KEY"
+        ],
+        [
+          "R2",
+          "2kΩ",
+          "ADC_KEY",
+          "$1N3"
+        ],
+        [
+          "R3",
+          "3kΩ",
+          "ADC_KEY",
+          "$1N5"
+        ],
+        [
+          "R4",
+          "1.2kΩ",
+          "ADC_KEY",
+          "$1N7"
+        ],
+        [
+          "SW1",
+          "",
+          "$1N3",
+          "GND"
+        ],
+        [
+          "SW2",
+          "",
+          "$1N5",
+          "GND"
+        ],
+        [
+          "SW3",
+          "",
+          "$1N7",
+          ""
+        ]
+      ]
+    }
+  ]
+}
