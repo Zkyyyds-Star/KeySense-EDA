@@ -1,0 +1,189 @@
+{
+  "name": "KeySense-ADC-3keys",
+  "owner_uuid": "",
+  "creator_uuid": "",
+  "created_at": "2026-12-23 23:17:51",
+  "updated_at": "2026-12-23 23:17:51",
+  "modifier_uuid": "",
+  "content": "KeySense ADC three-key schematic demo",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "dd27bec9eb356f8a",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "1266a3348ea8d791": {
+        "uuid": "1266a3348ea8d791",
+        "title": "Board1",
+        "zIndex": 1
+      },
+      "22ff0f5d10747edf": {
+        "uuid": "22ff0f5d10747edf",
+        "title": "Board2",
+        "zIndex": 2
+      },
+      "e23772eeddb19dfc": {
+        "uuid": "e23772eeddb19dfc",
+        "title": "Board3",
+        "zIndex": 3
+      },
+      "a6e328389ceaf031": {
+        "uuid": "a6e328389ceaf031",
+        "title": "Board4",
+        "zIndex": 4
+      }
+    },
+    "schematics": {
+      "5c0d0afc58b150fa": {
+        "uuid": "5c0d0afc58b150fa",
+        "name": "Schematic1",
+        "board": "1266a3348ea8d791",
+        "source": "",
+        "version": "1798039305914",
+        "updateTime": 1798039305914
+      },
+      "1d7b2ee2a774cd4a": {
+        "uuid": "1d7b2ee2a774cd4a",
+        "name": "Schematic2",
+        "board": "22ff0f5d10747edf",
+        "source": "",
+        "version": "1798039313507",
+        "updateTime": 1798039313507
+      },
+      "b9c2294bf16f76ca": {
+        "uuid": "b9c2294bf16f76ca",
+        "name": "Schematic3",
+        "board": "e23772eeddb19dfc",
+        "source": "",
+        "version": "1798039323081",
+        "updateTime": 1798039323081
+      },
+      "abc97e5fa96667da": {
+        "uuid": "abc97e5fa96667da",
+        "name": "Schematic4",
+        "board": "a6e328389ceaf031",
+        "source": "",
+        "version": "1798039326777",
+        "updateTime": 1798039326777
+      }
+    },
+    "sheets": {
+      "dd27bec9eb356f8a": {
+        "uuid": "dd27bec9eb356f8a",
+        "title": "P1",
+        "schematic_uuid": "5c0d0afc58b150fa",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798039305914",
+        "updateTime": 1798039305914
+      },
+      "6b4869af7285835d": {
+        "uuid": "6b4869af7285835d",
+        "title": "P1",
+        "schematic_uuid": "1d7b2ee2a774cd4a",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798039313507",
+        "updateTime": 1798039313507
+      },
+      "fd3b1c6cb6815a04": {
+        "uuid": "fd3b1c6cb6815a04",
+        "title": "P1",
+        "schematic_uuid": "b9c2294bf16f76ca",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798039323081",
+        "updateTime": 1798039323081
+      },
+      "7939b0c58bc7f29d": {
+        "uuid": "7939b0c58bc7f29d",
+        "title": "P1",
+        "schematic_uuid": "abc97e5fa96667da",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798039326777",
+        "updateTime": 1798039326777
+      }
+    },
+    "pcbs": {
+      "1e58142e23f36d6d": {
+        "uuid": "1e58142e23f36d6d",
+        "title": "PCB1",
+        "board": "1266a3348ea8d791",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798039073873",
+        "updateTime": 1798039073873
+      },
+      "ccc8714a289e3e1d": {
+        "uuid": "ccc8714a289e3e1d",
+        "title": "PCB2",
+        "board": "22ff0f5d10747edf",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798039087841",
+        "updateTime": 1798039087841
+      },
+      "def1ac29750b10bd": {
+        "uuid": "def1ac29750b10bd",
+        "title": "PCB3",
+        "board": "e23772eeddb19dfc",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798039219015",
+        "updateTime": 1798039219015
+      },
+      "4e15c7a04edae0b9": {
+        "uuid": "4e15c7a04edae0b9",
+        "title": "PCB4",
+        "board": "a6e328389ceaf031",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798039220945",
+        "updateTime": 1798039220945
+      }
+    },
+    "panels": {
+      "58f8b6ee6dbb005b": {
+        "uuid": "58f8b6ee6dbb005b",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": ""
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "dd27bec9eb356f8a",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}
