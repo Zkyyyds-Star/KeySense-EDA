@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeySense · ADC 按键误触检测与电阻优化助手</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;color:#112a3d;background:#f3f7fa}
+main{width:min(1080px,92vw);margin:0 auto 4rem}
+header,nav,.options{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #d1dfea}
+.brand{font:bold 23px/1.5 ui-monospace,monospace;color:#0f3547;letter-spacing:-1px}
+.brand span{color:#00796b}a{color:#00675f;text-underline-offset:4px}
+h1{font-size:clamp(1.6rem,4vw,2.5rem);margin:28px 0 6px;line-height:1.35}
+p{color:#466073;margin:6px 0 16px}
+.options a{font-weight:600}.play{background:#007267;color:white;text-decoration:none;border-radius:9px;padding:8px 18px}
+video{display:block;width:100%;background:#0c2135;border-radius:14px;margin:22px 0 14px;aspect-ratio:16/9}
+small{color:#506779}h2{margin:26px 0 8px}code{font-size:15px;color:#193b54}
+@media(max-width:600px){header,nav,.options{gap:10px}header{padding:15px 0}body{font-size:14px}}
+</style></head>
+<body><main>
+<header><div class="brand">Key<span>Sense</span> · EDA</div><nav><a href="https://github.com/Zkyyyds-Star/KeySense-EDA">开源仓库</a><a href="https://github.com/Zkyyyds-Star/KeySense-EDA/blob/master/docs/validation.md">目标验收表</a></nav></header>
+<h1>按下两个键，为什么触发了第三个？</h1>
+<p>KeySense 从嘉立创原理图提取按键支路，计算读数重叠区间，并复核替换一只电阻能否解决误判。</p>
+<div class="options"><a class="play" href="./KeySense.html">打开交互工具</a><a href="./KeySense.html" download>下载离线版</a><a href="./KeySense-demo.mp4" download>下载视频</a></div>
+<video controls playsinline preload="metadata" aria-label="KeySense 四例演示，76 秒，含中文字幕" src="./KeySense-demo.mp4"></video>
+<small>#嘉立创EDA AI生态热身赛　·　工具生态赛道　·　76 秒字幕演示　·　真实命令与结果回放</small>
+<h2>跟着视频复现</h2>
+<p>打开工具，选“双键冲突”，预览 R4 换成 1.1 kΩ，再切换到“换阻复检”。核对 SW3 读数从 428–449 变成 396–416。选择“异常接线”可看到 SW3 悬空的待复核提示。</p>
+<p>计算在浏览器本地完成。只检查共用上拉、独立电阻与常开双端按键的静态分压。硬件实测还需考虑采样动态与按键抖动。</p>
+</main></body></html>
