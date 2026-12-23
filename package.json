@@ -1,0 +1,9 @@
+{
+  "name": "keysense-eda",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "嘉立创 EDA 原理图 ADC 按键容差检查与电阻优化",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test", "demo": "node demo.mjs" }
+}
