@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KeySense · ADC 按键检查</title>
+<style>
+:root{--ink:#142638;--muted:#52667a;--edge:#d8e3e9;--teal:#006e66;--mint:#e3f5f0}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+.wrap{max-width:1224px;width:94%;margin:auto}
+header{background:white;border-bottom:1px solid var(--edge)}
+nav,.brand,.right,.actions,.examples,.file,.row,.hint,button,.privacy{display:flex;align-items:center;gap:10px}
+nav,.actions,.row{justify-content:space-between}
+nav{min-height:60px}
+.brand{white-space:nowrap;font-weight:600;font-size:15px}
+.brand strong{font-size:20px;letter-spacing:-.6px}
+.brand em{width:4px;height:4px;border-radius:50%;background:#8ca0b0}
+.right{gap:18px}
+.privacy{font-size:12px;gap:5px;color:var(--teal)}
+.actions{margin-top:15px;flex-wrap:wrap}
+.file{min-width:0;flex:1 1 256px}
+.examples{gap:4px;flex-wrap:wrap}
+.examples>span{color:var(--muted);font-size:13px;margin-right:4px}
+button,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:8px;background:white}
+button{padding:7px 12px;font-size:13px;gap:6px;cursor:pointer;white-space:nowrap;justify-content:center;font-weight:550;transition:background .12s ease}
+button:not(:disabled):hover{color:var(--teal);border-color:var(--teal);background:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--teal);border-color:var(--teal);color:white;padding:9px 15px}
+button.primary:hover:not(:disabled){background:#07574e;color:white}
+.examples button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500}
+.examples button[aria-pressed=true]{color:var(--teal);background:var(--mint);border-color:#acd7cc;font-weight:650}
+:focus-visible{outline:3px solid #5098e6;outline-offset:3px}
+#filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+details{margin-top:12px;border:1px solid var(--edge);border-radius:12px;background:white}
+summary{cursor:pointer;padding:10px 15px;font-weight:600;line-height:1.65}
+summary::marker{color:var(--teal)}
+summary span{font-size:13px;color:var(--muted);font-weight:400;margin-left:16px;overflow-wrap:anywhere}
+form{padding:0 16px 14px;border-top:1px solid var(--edge)}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px 14px;margin:12px 0}
+label{font-size:13px;font-weight:550}
+input{display:block;width:100%;min-width:0;padding:7px 9px;margin-top:4px;font-weight:400}
+input::placeholder{color:#66778a}
+.row{gap:10px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.rule{grid-column:span 1;align-self:end;padding-bottom:4px}
+#alert,#dirty{padding:10px 14px;margin-top:12px;border-radius:8px;background:#fff0ce;color:#84400a;overflow-wrap:anywhere}
+#alert{color:#912d17;background:#ffebe5}
+iframe{display:block;border:0;width:100%;height:900px;background:#f3f6f8}
+[hidden]{display:none!important}
+@media(max-width:980px){.privacy{display:none}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.examples button{padding-inline:8px}}
+@media(max-width:640px){
+ .wrap{width:95%}.brand{font-size:13px;gap:6px}.brand strong{font-size:17px}.brand svg{width:28px}
+ nav{flex-wrap:wrap;padding:10px 0;gap:9px}.right{gap:6px}.right button{padding:7px;font-size:12px}
+ summary span{display:block;margin:5px 0 0}.field{min-width:0}.examples{gap:3px}.examples button{padding:9px 6px}
+ #download svg,.examples>span{display:none}.actions{gap:8px}.file{flex-basis:100%}input{font-size:16px}
+ .rule{grid-column:1/-1}.row{justify-content:flex-start}.hint{font-size:12px}
+}
+</style></head>
+<body>
+<header><nav class="wrap" aria-label="按键检测工具">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#12324b"/>
+      <path d="M6 22H12V11H21V22H28" fill="none" stroke="#6de6cb" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="21" cy="11" r="3" fill="white"/>
+    </svg>
+    <strong>KeySense</strong><em></em>ADC 按键检查
+  </div>
+  <div class="right">
+    <span class="privacy">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      离线运行 · 文件仅在本机读取
+    </span>
+    <button type="button" id="download" disabled>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      下载交互报告
+    </button>
+  </div>
+</nav></header>
+<main class="wrap">
+  <div class="actions">
+    <div class="file">
+      <input id="file" type="file" accept=".enet" hidden>
+      <button type="button" id="open" class="primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 18V5h8l2 3h9v3M2 19l3-8h17l-3 8Z"/></svg>
+        打开 .enet 网表
+      </button>
+      <span id="filename" role="status">嘉立创 EDA 专业版</span>
+    </div>
+    <div class="examples" role="group" aria-label="内置示例">
+      <span>示例</span>
+      <button type="button" data-case="conflict">双键冲突</button>
+      <button type="button" data-case="fixed">换阻复检</button>
+      <button type="button" data-case="normal">正常设计</button>
+      <button type="button" data-case="broken">异常接线</button>
+    </div>
+  </div>
+  <details id="settings">
+    <summary>检查参数<span id="summary"></span></summary>
+    <form id="options" autocomplete="off">
+      <div class="fields">
+        <label>采样网络<input name="net" value="ADC_KEY" required spellcheck="false"></label>
+        <label>电源网络<input name="vcc" value="VCC" required spellcheck="false"></label>
+        <label>地网络<input name="gnd" value="GND" required spellcheck="false"></label>
+        <label>高阻采样引脚（选填）<input name="sense" placeholder="例如 U1.3" spellcheck="false"></label>
+        <label>ADC 位数<input name="bits" type="number" min="2" max="24" step="1" value="12" required></label>
+        <label>额外余量（± 码）<input name="margin" type="number" min="0" step="1" value="2" required></label>
+        <label>缺省容差（± %）<input name="tolerance" type="number" min="0" max="20" step="any" placeholder="未注明时要求复核"></label>
+        <p class="hint rule">缺省容差仅补充网表中的空值。仅在确认采样引脚为高阻输入时填写位号与脚号。</p>
+      </div>
+      <div class="row">
+        <p class="hint">支持嘉立创专业版 .enet 2.x。按键须为常开双端，各支路独立串接电阻到地，上拉电源与 ADC 参考同源。</p>
+        <div class="row">
+          <button id="restore-options" type="button">恢复默认参数</button>
+          <button type="submit" class="primary">应用并复算</button>
+        </div>
+      </div>
+    </form>
+  </details>
+  <p id="dirty" role="status" hidden>参数尚未应用。下方仍为上次检查结果，请点击“应用并复算”。</p>
+  <p id="alert" role="alert" hidden></p>
+  <noscript>请使用允许本地 JavaScript 运行的浏览器打开此文件。</noscript>
+  <iframe id="report" title="按键检查结果和阻值试算" sandbox="allow-scripts" hidden></iframe>
+</main>
+<script type="application/json" id="samples">/*__SAMPLES__*/</script>
+<script id="app">/*__APP__*/</script>
+</body>
+</html>

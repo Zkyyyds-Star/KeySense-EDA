@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KeySense · ADC 按键检查</title>
+<style>
+:root{--ink:#142638;--muted:#52667a;--edge:#d8e3e9;--teal:#006e66;--mint:#e3f5f0}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+.wrap{max-width:1224px;width:94%;margin:auto}
+header{background:white;border-bottom:1px solid var(--edge)}
+nav,.brand,.right,.actions,.examples,.file,.row,.hint,button,.privacy{display:flex;align-items:center;gap:10px}
+nav,.actions,.row{justify-content:space-between}
+nav{min-height:60px}
+.brand{white-space:nowrap;font-weight:600;font-size:15px}
+.brand strong{font-size:20px;letter-spacing:-.6px}
+.brand em{width:4px;height:4px;border-radius:50%;background:#8ca0b0}
+.right{gap:18px}
+.privacy{font-size:12px;gap:5px;color:var(--teal)}
+.actions{margin-top:15px;flex-wrap:wrap}
+.file{min-width:0;flex:1 1 256px}
+.examples{gap:4px;flex-wrap:wrap}
+.examples>span{color:var(--muted);font-size:13px;margin-right:4px}
+button,input{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:8px;background:white}
+button{padding:7px 12px;font-size:13px;gap:6px;cursor:pointer;white-space:nowrap;justify-content:center;font-weight:550;transition:background .12s ease}
+button:not(:disabled):hover{color:var(--teal);border-color:var(--teal);background:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--teal);border-color:var(--teal);color:white;padding:9px 15px}
+button.primary:hover:not(:disabled){background:#07574e;color:white}
+.examples button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500}
+.examples button[aria-pressed=true]{color:var(--teal);background:var(--mint);border-color:#acd7cc;font-weight:650}
+:focus-visible{outline:3px solid #5098e6;outline-offset:3px}
+#filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}
+details{margin-top:12px;border:1px solid var(--edge);border-radius:12px;background:white}
+summary{cursor:pointer;padding:10px 15px;font-weight:600;line-height:1.65}
+summary::marker{color:var(--teal)}
+summary span{font-size:13px;color:var(--muted);font-weight:400;margin-left:16px;overflow-wrap:anywhere}
+form{padding:0 16px 14px;border-top:1px solid var(--edge)}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px 14px;margin:12px 0}
+label{font-size:13px;font-weight:550}
+input{display:block;width:100%;min-width:0;padding:7px 9px;margin-top:4px;font-weight:400}
+input::placeholder{color:#66778a}
+.row{gap:10px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.rule{grid-column:span 1;align-self:end;padding-bottom:4px}
+#alert,#dirty{padding:10px 14px;margin-top:12px;border-radius:8px;background:#fff0ce;color:#84400a;overflow-wrap:anywhere}
+#alert{color:#912d17;background:#ffebe5}
+iframe{display:block;border:0;width:100%;height:900px;background:#f3f6f8}
+[hidden]{display:none!important}
+@media(max-width:980px){.privacy{display:none}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.examples button{padding-inline:8px}}
+@media(max-width:640px){
+ .wrap{width:95%}.brand{font-size:13px;gap:6px}.brand strong{font-size:17px}.brand svg{width:28px}
+ nav{flex-wrap:wrap;padding:10px 0;gap:9px}.right{gap:6px}.right button{padding:7px;font-size:12px}
+ summary span{display:block;margin:5px 0 0}.field{min-width:0}.examples{gap:3px}.examples button{padding:9px 6px}
+ #download svg,.examples>span{display:none}.actions{gap:8px}.file{flex-basis:100%}input{font-size:16px}
+ .rule{grid-column:1/-1}.row{justify-content:flex-start}.hint{font-size:12px}
+}
+</style></head>
+<body>
+<header><nav class="wrap" aria-label="按键检测工具">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#12324b"/>
+      <path d="M6 22H12V11H21V22H28" fill="none" stroke="#6de6cb" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="21" cy="11" r="3" fill="white"/>
+    </svg>
+    <strong>KeySense</strong><em></em>ADC 按键检查
+  </div>
+  <div class="right">
+    <span class="privacy">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      离线运行 · 文件仅在本机读取
+    </span>
+    <button type="button" id="download" disabled>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      下载交互报告
+    </button>
+  </div>
+</nav></header>
+<main class="wrap">
+  <div class="actions">
+    <div class="file">
+      <input id="file" type="file" accept=".enet" hidden>
+      <button type="button" id="open" class="primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 18V5h8l2 3h9v3M2 19l3-8h17l-3 8Z"/></svg>
+        打开 .enet 网表
+      </button>
+      <span id="filename" role="status">嘉立创 EDA 专业版</span>
+    </div>
+    <div class="examples" role="group" aria-label="内置示例">
+      <span>示例</span>
+      <button type="button" data-case="conflict">双键冲突</button>
+      <button type="button" data-case="fixed">换阻复检</button>
+      <button type="button" data-case="normal">正常设计</button>
+      <button type="button" data-case="broken">异常接线</button>
+    </div>
+  </div>
+  <details id="settings">
+    <summary>检查参数<span id="summary"></span></summary>
+    <form id="options" autocomplete="off">
+      <div class="fields">
+        <label>采样网络<input name="net" value="ADC_KEY" required spellcheck="false"></label>
+        <label>电源网络<input name="vcc" value="VCC" required spellcheck="false"></label>
+        <label>地网络<input name="gnd" value="GND" required spellcheck="false"></label>
+        <label>高阻采样引脚（选填）<input name="sense" placeholder="例如 U1.3" spellcheck="false"></label>
+        <label>ADC 位数<input name="bits" type="number" min="2" max="24" step="1" value="12" required></label>
+        <label>额外余量（± 码）<input name="margin" type="number" min="0" step="1" value="2" required></label>
+        <label>缺省容差（± %）<input name="tolerance" type="number" min="0" max="20" step="any" placeholder="未注明时要求复核"></label>
+        <p class="hint rule">缺省容差仅补充网表中的空值。仅在确认采样引脚为高阻输入时填写位号与脚号。</p>
+      </div>
+      <div class="row">
+        <p class="hint">支持嘉立创专业版 .enet 2.x。按键须为常开双端，各支路独立串接电阻到地，上拉电源与 ADC 参考同源。</p>
+        <div class="row">
+          <button id="restore-options" type="button">恢复默认参数</button>
+          <button type="submit" class="primary">应用并复算</button>
+        </div>
+      </div>
+    </form>
+  </details>
+  <p id="dirty" role="status" hidden>参数尚未应用。下方仍为上次检查结果，请点击“应用并复算”。</p>
+  <p id="alert" role="alert" hidden></p>
+  <noscript>请使用允许本地 JavaScript 运行的浏览器打开此文件。</noscript>
+  <iframe id="report" title="按键检查结果和阻值试算" sandbox="allow-scripts" hidden></iframe>
+</main>
+<script type="application/json" id="samples">{"conflict":{"version":"2.0.0","projectId":"3abc7dcce23f5b587bf88076a9026eb1efbf1521345ba6d3d7443f69afa1441d","components":{"gge1":{"props":{"Unique ID":"gge1","Add into BOM":"yes","Convert to PCB":"yes","Device":"2755da2ae68dbe0a","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"3961af5e885294d6","Designator":"R1","LCSC Part Name":"厚膜电阻 10kΩ ±1% 100mW","Supplier Part":"C25804","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1002T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1002T5E/26547.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"10kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I2","DeviceName":"0603WAF1002T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VCC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Unique ID":"gge2","Add into BOM":"yes","Convert to PCB":"yes","Device":"b5d55c300680f742","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"06931509ea314a48","Designator":"R2","LCSC Part Name":"厚膜电阻 2kΩ ±1%","Supplier Part":"C22975","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF2001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF2001T5E/23702.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I3","DeviceName":"0603WAF2001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Unique ID":"gge3","Add into BOM":"yes","Convert to PCB":"yes","Device":"ce2a5a6d1edc1b0e","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"de34e1e19643a0b7","Designator":"R3","LCSC Part Name":"厚膜电阻 3kΩ ±1%","Supplier Part":"C4211","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF3001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF3001T5E/4618.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"3kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:3kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I4","DeviceName":"0603WAF3001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge4":{"props":{"Unique ID":"gge4","Add into BOM":"yes","Convert to PCB":"yes","Device":"b7a8c0ff66e09cf9","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"ea25bdb66d68964c","Designator":"R4","LCSC Part Name":"1.2kΩ ±1% 100mW 厚膜电阻","Supplier Part":"C22765","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1201T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1201T5E/23492.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"1.2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:1.2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I5","DeviceName":"0603WAF1201T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge5":{"props":{"Unique ID":"gge5","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW1","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I6","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Unique ID":"gge6","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW2","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I7","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Unique ID":"gge7","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW3","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I8","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VCC":{"net":"VCC","ruleMap":{"TrackPhysics":""}},"ADC_KEY":{"net":"ADC_KEY","ruleMap":{"TrackPhysics":""}},"$1N3":{"net":"$1N3","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"$1N5":{"net":"$1N5","ruleMap":{"TrackPhysics":""}},"$1N7":{"net":"$1N7","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"fixed":{"version":"2.0.0","projectId":"3abc7dcce23f5b587bf88076a9026eb1efbf1521345ba6d3d7443f69afa1441d","components":{"gge1":{"props":{"Unique ID":"gge1","Add into BOM":"yes","Convert to PCB":"yes","Device":"2755da2ae68dbe0a","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"3961af5e885294d6","Designator":"R1","LCSC Part Name":"厚膜电阻 10kΩ ±1% 100mW","Supplier Part":"C25804","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1002T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1002T5E/26547.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"10kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I2","DeviceName":"0603WAF1002T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VCC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Unique ID":"gge2","Add into BOM":"yes","Convert to PCB":"yes","Device":"b5d55c300680f742","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"06931509ea314a48","Designator":"R2","LCSC Part Name":"厚膜电阻 2kΩ ±1%","Supplier Part":"C22975","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF2001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF2001T5E/23702.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I3","DeviceName":"0603WAF2001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Unique ID":"gge3","Add into BOM":"yes","Convert to PCB":"yes","Device":"ce2a5a6d1edc1b0e","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"de34e1e19643a0b7","Designator":"R3","LCSC Part Name":"厚膜电阻 3kΩ ±1%","Supplier Part":"C4211","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF3001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF3001T5E/4618.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"3kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:3kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I4","DeviceName":"0603WAF3001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge4":{"props":{"Unique ID":"gge4","Add into BOM":"yes","Convert to PCB":"yes","Device":"273df0afb36d91ad","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"6a755996e7cc2888","Designator":"R4","LCSC Part Name":"厚膜电阻 1.1kΩ ±1%","Supplier Part":"C22764","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1101T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Extended Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1101T5E/23491.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"1.1kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:1.1kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I5","DeviceName":"0603WAF1101T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge5":{"props":{"Unique ID":"gge5","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW1","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I6","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Unique ID":"gge6","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW2","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I7","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Unique ID":"gge7","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW3","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I8","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VCC":{"net":"VCC","ruleMap":{"TrackPhysics":""}},"ADC_KEY":{"net":"ADC_KEY","ruleMap":{"TrackPhysics":""}},"$1N3":{"net":"$1N3","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"$1N5":{"net":"$1N5","ruleMap":{"TrackPhysics":""}},"$1N7":{"net":"$1N7","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"normal":{"version":"2.0.0","projectId":"3abc7dcce23f5b587bf88076a9026eb1efbf1521345ba6d3d7443f69afa1441d","components":{"gge1":{"props":{"Unique ID":"gge1","Add into BOM":"yes","Convert to PCB":"yes","Device":"2755da2ae68dbe0a","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"3961af5e885294d6","Designator":"R1","LCSC Part Name":"厚膜电阻 10kΩ ±1% 100mW","Supplier Part":"C25804","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1002T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1002T5E/26547.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"10kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I2","DeviceName":"0603WAF1002T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VCC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Unique ID":"gge2","Add into BOM":"yes","Convert to PCB":"yes","Device":"b5d55c300680f742","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"06931509ea314a48","Designator":"R2","LCSC Part Name":"厚膜电阻 2kΩ ±1%","Supplier Part":"C22975","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF2001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF2001T5E/23702.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I3","DeviceName":"0603WAF2001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Unique ID":"gge3","Add into BOM":"yes","Convert to PCB":"yes","Device":"ce2a5a6d1edc1b0e","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"de34e1e19643a0b7","Designator":"R3","LCSC Part Name":"厚膜电阻 3kΩ ±1%","Supplier Part":"C4211","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF3001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF3001T5E/4618.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"3kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:3kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I4","DeviceName":"0603WAF3001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge4":{"props":{"Unique ID":"gge4","Add into BOM":"yes","Convert to PCB":"yes","Device":"26224f472882288f","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"a1d98760f6414044","Designator":"R4","LCSC Part Name":"厚膜电阻 1.5kΩ ±1%","Supplier Part":"C22843","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1501T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1501T5E/23570.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"1.5kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:1.5kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I5","DeviceName":"0603WAF1501T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge5":{"props":{"Unique ID":"gge5","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW1","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I6","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Unique ID":"gge6","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW2","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I7","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Unique ID":"gge7","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW3","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I8","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VCC":{"net":"VCC","ruleMap":{"TrackPhysics":""}},"ADC_KEY":{"net":"ADC_KEY","ruleMap":{"TrackPhysics":""}},"$1N3":{"net":"$1N3","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"$1N5":{"net":"$1N5","ruleMap":{"TrackPhysics":""}},"$1N7":{"net":"$1N7","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"broken":{"version":"2.0.0","projectId":"3abc7dcce23f5b587bf88076a9026eb1efbf1521345ba6d3d7443f69afa1441d","components":{"gge1":{"props":{"Unique ID":"gge1","Add into BOM":"yes","Convert to PCB":"yes","Device":"2755da2ae68dbe0a","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"3961af5e885294d6","Designator":"R1","LCSC Part Name":"厚膜电阻 10kΩ ±1% 100mW","Supplier Part":"C25804","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1002T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1002T5E/26547.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"10kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I2","DeviceName":"0603WAF1002T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VCC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Unique ID":"gge2","Add into BOM":"yes","Convert to PCB":"yes","Device":"b5d55c300680f742","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"06931509ea314a48","Designator":"R2","LCSC Part Name":"厚膜电阻 2kΩ ±1%","Supplier Part":"C22975","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF2001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF2001T5E/23702.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I3","DeviceName":"0603WAF2001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Unique ID":"gge3","Add into BOM":"yes","Convert to PCB":"yes","Device":"ce2a5a6d1edc1b0e","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"de34e1e19643a0b7","Designator":"R3","LCSC Part Name":"厚膜电阻 3kΩ ±1%","Supplier Part":"C4211","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF3001T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF3001T5E/4618.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"3kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:3kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I4","DeviceName":"0603WAF3001T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge4":{"props":{"Unique ID":"gge4","Add into BOM":"yes","Convert to PCB":"yes","Device":"b7a8c0ff66e09cf9","Footprint":"787ecd7fe0910bd9","PCB Layer":"Default","Symbol":"ea25bdb66d68964c","Designator":"R4","LCSC Part Name":"1.2kΩ ±1% 100mW 厚膜电阻","Supplier Part":"C22765","Manufacturer":"UNI-ROYAL(厚声)","Manufacturer Part":"0603WAF1201T5E","Supplier Footprint":"0603","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/0603WAF1201T5E/23492.html","Supplier":"LCSC","3D Model":"fc143cca1e79419f9cd78b61e9279f08|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"R0603","3D Model Transform":"31.8897,63.7794,0,90,0,0,0,0,0","Type":"厚膜电阻","Value":"1.2kΩ","Tolerance":"±1%","Power(Watts)":"100mW","Voltage-Supply(Max)":"75V","Temperature Coefficient":"±100ppm/℃","Operating Temperature":"-55℃~+155℃","Name":"={Value}","Description":"电阻类型:厚膜电阻;阻值:1.2kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;","Reuse Block":"","Group ID":"","Channel ID":"$1I5","DeviceName":"0603WAF1201T5E","FootprintName":"R0603"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"ADC_KEY","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge5":{"props":{"Unique ID":"gge5","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW1","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I6","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N3","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Unique ID":"gge6","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW2","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I7","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N5","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Unique ID":"gge7","Add into BOM":"yes","Convert to PCB":"yes","Device":"2ce44856a5e3d316","Footprint":"7550dc0236befab3","PCB Layer":"Default","Symbol":"a50c8604688addd4","Designator":"SW3","LCSC Part Name":"3.9*3*2mm 立贴 轻触开关","Supplier Part":"C720477","Manufacturer":"XUNPU(讯普)","Manufacturer Part":"TS-1088-AR02016","Supplier Footprint":"SMD,4x3mm","JLCPCB Part Class":"Basic Part","Datasheet":"https://item.szlcsc.com/datasheet/TS-1088-AR02016/763484.html","Supplier":"LCSC","3D Model":"b26698b69f274ffabef8a26c7d0e5dd1|0819f05c4eef4c71ace90d822a990e87","3D Model Title":"SW-SMD_L3.9-W2.9-H2.0-LS4.8","3D Model Transform":"188.976,114.174,0,0,0,0,0,0,0","Circuit":"单刀单掷","Actuator Style":"圆形按钮","Operating Force":"1.6N","Mounting Type":"立贴","Length":"3.9mm","Width":"3mm","Switch Height":"2mm","with Bracket":"不带支架","Contact Current":"50mA","Voltage Rating":"12V","Actuator/Cap Color":"黑色","With Lamp":"-","IP Rating":"-","Termination Style":"SMD接片","Life":"10万次","Operating Temperature":"-30℃~+80℃","Name":"={Manufacturer Part}","Description":"电路结构:单刀单掷;按钮形状:圆形按钮;作用力:1.6N;安装方式:立贴;开关长度:3.9mm;开关宽度:3mm;开关高度:2mm;带支架:不带支架;触点电流:50mA;额定电压:12V;带灯:-;工作寿命:10万次;","Reuse Block":"","Group ID":"","Channel ID":"$1I8","DeviceName":"TS-1088-AR02016","FootprintName":"SW-SMD_L3.9-W3.0-P4.45"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"$1N7","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VCC":{"net":"VCC","ruleMap":{"TrackPhysics":""}},"ADC_KEY":{"net":"ADC_KEY","ruleMap":{"TrackPhysics":""}},"$1N3":{"net":"$1N3","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"$1N5":{"net":"$1N5","ruleMap":{"TrackPhysics":""}},"$1N7":{"net":"$1N7","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}}}</script>
+<script id="app">(() => {
+'use strict';
+const extractCircuit = (() => {
+// 嘉立创专业版 .enet 2.x。按网络建邻接表，不能按器件次序猜测配对。
+function requireData(ok, reason) {
+  if (!ok) throw new Error(reason);
+}
+
+function resistance(text) {
+  const s = String(text ?? '').trim().replace(/\s*(Ω|Ω|ohms?)$/i, '').replace(/\s/g, '');
+  // 小写 m 是毫欧，不能解作兆欧。电阻上的 R、K、M 可作为小数点。
+  const m = /^(\d+(?:\.\d+)?)([rRkKM]?)(\d*)$/.exec(s);
+  if (!m || (m[3] && m[1].includes('.'))) return NaN;
+  return Number(m[1] + (m[3] ? '.' + m[3] : '')) *
+    ({'':1,r:1,R:1,k:1000,K:1000,M:1000000})[m[2]];
+}
+
+function resistorInfo(part, fallback) {
+  const {ref, props} = part;
+  const ohms = resistance(props.Value ?? props['阻值'] ?? props.Resistance);
+  requireData(Number.isFinite(ohms) && ohms > 0, ref + ' 缺少明确的正电阻值，请核对 Value 或阻值属性');
+  const raw = String(props.Tolerance ?? props['精度'] ?? props['容差'] ?? '').trim();
+  let tolerance = fallback;
+  if (raw) {
+    const match = /^(?:±|\+\/-)?\s*(\d+(?:\.\d+)?)\s*[%％]$/.exec(raw);
+    requireData(match, ref + ' 容差格式无法识别，请使用 ±1% 这样的百分数');
+    tolerance = Number(match[1]) / 100;
+  }
+  requireData(tolerance != null, ref + ' 缺少容差，请在器件属性中填写或设置缺省容差');
+  return {ohms, tolerance, toleranceSource: raw ? 'netlist' : 'fallback'};
+}
+
+function buildGraph(data) {
+  requireData(data && /^2\./.test(data.version) && data.components && typeof data.components === 'object' &&
+    !Array.isArray(data.components), '请载入嘉立创专业版 2.x 格式的 .enet 网表');
+  const nets = new Map();
+  const seen = new Set();
+  for (const c of Object.values(data.components)) {
+    const ref = c?.props?.Designator;
+    requireData(typeof ref === 'string' && ref.trim() && c.pinInfoMap && typeof c.pinInfoMap === 'object',
+      '网表缺失元件位号或引脚表，无法确认所有连接');
+    requireData(!seen.has(ref.toUpperCase()), ref + ' 位号重复，请检查分部件及重复标注');
+    seen.add(ref.toUpperCase());
+    const pins = Object.entries(c.pinInfoMap).map(([num,p]) => {
+      requireData(typeof p?.net === 'string', ref + ' 引脚缺少网络字段');
+      return {number: String(p.number ?? num), net: p.net};
+    });
+    const part = {ref, props:c.props, pins};
+    for (const pin of pins) {
+      if (!pin.net) continue;
+      if (!nets.has(pin.net)) nets.set(pin.net, []);
+      nets.get(pin.net).push({part, pin});
+    }
+  }
+  return nets;
+}
+
+function kind(part) {
+  if (/^R\d+$/i.test(part.ref)) return 'R';
+  if (/^(SW|KEY|K|S)\d+$/i.test(part.ref)) return 'S';
+  return '?';
+}
+
+function otherPin({part, pin}) {
+  requireData(part.pins.length === 2, part.ref + ' 不是双端器件，请核实触点定义');
+  const other = part.pins.find(p => p !== pin);
+  requireData(other?.net && other.net !== pin.net, part.ref + ' 存在悬空引脚或两端同网');
+  return other.net;
+}
+
+function extractCircuit(data, options = {}) {
+  const {net='ADC_KEY', vcc='VCC', gnd='GND', sense, tolerance} = options;
+  requireData([net,vcc,gnd].every(s => typeof s === 'string' && s.trim()) && new Set([net,vcc,gnd]).size===3,
+    '采样、电源和地必须是三个不同的网络');
+  const nets = buildGraph(data);
+  const attached = nets.get(net);
+  requireData(attached?.length, '找不到采样网络 ' + net + '，请核对网络名称');
+  const keys = [];
+  let pullup, sensed = false;
+  for (const edge of attached) {
+    const {part, pin} = edge;
+    const id = part.ref + '.' + pin.number;
+    if (sense && id === sense) {
+      requireData(!sensed && kind(part)==='?' && /^U\d+$/i.test(part.ref), '请只指定一个已确认的高阻 ADC 输入引脚，例如 U1.3');
+      sensed = true;
+      continue;
+    }
+    requireData(kind(part)!=='?', net + ' 还有未建模的连接 ' + id +
+      '，请核对负载、内部上拉和采样引脚。只有确定为高阻 ADC 输入时才可指定 sense');
+    const mid = otherPin(edge);
+    if (mid === vcc) {
+      requireData(!pullup && kind(part)==='R', net + ' 需要且只支持一个上拉电阻');
+      pullup = {ref:part.ref, ...resistorInfo(part,tolerance)};
+      continue;
+    }
+    requireData(mid !== gnd, part.ref + ' 直接接地，不符合独立电阻串联常开按键的模型');
+    const links = nets.get(mid);
+    requireData(links?.length === 2, part.ref + ' 支路的中间网络 ' + mid + ' 有分叉或断线');
+    const next = links.find(x=>x.part!==part);
+    requireData(next && otherPin(next)===gnd, part.ref + ' 支路未通过第二个元件接到 ' + gnd);
+    const [r,sw] = kind(part)==='R' ? [part,next.part] : [next.part,part];
+    requireData(kind(r)==='R' && kind(sw)==='S', part.ref + ' 支路没有一对可识别的电阻和按键');
+    const descriptor = [sw.props['LCSC Part Name'],sw.props.DeviceName,sw.props.Description,sw.props.Value].join(' ');
+    requireData(!/常闭|normally.closed|\bNC\b|继电器/i.test(descriptor) &&
+      /轻触|按键|按钮|常开|momentary|tactile|push[ -]?button|SW_Push/i.test(descriptor),
+      sw.ref + ' 缺少可用的按键信息，需核实为常开按键并补充器件描述');
+    keys.push({ref:sw.ref, resistor:r.ref, via:mid, ...resistorInfo(r,tolerance)});
+  }
+  requireData(!sense || sensed, '指定的 ADC 输入 ' + sense + ' 不在采样网络上');
+  requireData(pullup && keys.length, '没有找到连接 ' + vcc + ' 的唯一上拉电阻或有效按键支路');
+  keys.sort((a,b)=>a.ref.localeCompare(b.ref,'en',{numeric:true}));
+  return {net,vcc,gnd,sense:sense||null,pullup,keys};
+}
+
+return extractCircuit;
+})();
+
+const analyze = (() => {
+// 每个按下的按键经各自的电阻接地，上拉电源与 ADC 参考电压同源。
+// 电阻容差为比例（1% = 0.01），margin 为附加的整数 ADC 码数。
+const E24 = [
+  10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30,
+  33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91,
+];
+
+function readCircuit(circuit, defaultTolerance) {
+  if (!Array.isArray(circuit?.keys) || circuit.keys.length < 1 || circuit.keys.length > 16) {
+    throw new Error('需要 1–16 个独立按键支路');
+  }
+  const seen = new Set();
+  function checkRef(ref) {
+    if (typeof ref !== 'string' || !ref.trim() || ref.trim() !== ref || ref.includes('+') || /^idle$/i.test(ref)) {
+      throw new Error('缺少有效位号，位号不可包含 + 或使用保留字 idle');
+    }
+    const id = ref.toUpperCase();
+    if (seen.has(id)) throw new Error('位号重复：' + ref);
+    seen.add(id);
+  }
+  function readResistor(part, ref) {
+    checkRef(ref);
+    const ohms = part.ohms;
+    if (!Number.isFinite(ohms) || ohms < 1 || ohms > 1e7) {
+      throw new Error(ref + ' 阻值缺失或超出支持范围（1 Ω 至 10 MΩ）');
+    }
+    const tolerance = part.tolerance ?? defaultTolerance;
+    if (tolerance == null) throw new Error(ref + ' 缺少容差，请补充器件容差或指定默认容差');
+    if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 0.2) {
+      throw new Error(ref + ' 容差必须为 0 至 0.2 的比例值（1% 请填 0.01）');
+    }
+    return { ohms, tolerance };
+  }
+  const pullup = readResistor(circuit.pullup, circuit.pullup?.ref);
+  const keys = Array.from(circuit.keys, key => {
+    checkRef(key?.ref);
+    return { ref: key.ref, resistor: key.resistor, ...readResistor(key, key.resistor) };
+  });
+  return { pullup, keys };
+}
+
+const endpoint = (r, sign) => r.ohms * (1 + sign * r.tolerance);
+
+function evaluate(pullup, keys, fullScale, margin) {
+  function state(first, second) {
+    // 下臂越大，读数越大。双键必须分别取各自的容差端点后再并联。
+    function code(sign) {
+      const a = endpoint(first, sign);
+      const b = second && endpoint(second, sign);
+      const down = second ? (a * b) / (a + b) : a;
+      return (fullScale * down) / (down + endpoint(pullup, -sign));
+    }
+    const refs = second ? [first.ref, second.ref] : [first.ref];
+    return {
+      id: refs.join('+'), keys: refs,
+      low: Math.max(0, Math.floor(code(-1)) - margin),
+      mid: Math.round(code(0)),
+      high: Math.min(fullScale, Math.ceil(code(1)) + margin),
+    };
+  }
+  const states = keys.map(key => state(key));
+  for (let i = 0; i < keys.length; i++) {
+    for (let j = i + 1; j < keys.length; j++) states.push(state(keys[i], keys[j]));
+  }
+  states.push({ id: 'idle', keys: [], low: fullScale - margin, mid: fullScale, high: fullScale });
+
+  // 仅区分单键。两个双键组合互相重叠不会造成单键误判。
+  const conflicts = [];
+  let clearance = fullScale;
+  for (let i = 0; i < keys.length; i++) {
+    const a = states[i];
+    for (const b of states.slice(i + 1)) {
+      const low = Math.max(a.low, b.low);
+      const high = Math.min(a.high, b.high);
+      if (low <= high) conflicts.push({ a: a.id, b: b.id, low, high });
+      clearance = Math.min(clearance, Math.max(0, low - high - 1));
+    }
+  }
+  return { states, conflicts, clearance };
+}
+
+function suggest(pullup, keys, fullScale, margin, conflicts) {
+  if (!conflicts.length) return [];
+  const suggestions = [];
+  for (const key of keys) {
+    // 不含该支路的冲突无法通过修改该支路消除。
+    if (!conflicts.every(({ a, b }) => a === key.ref || b.split('+').includes(key.ref))) continue;
+    const from = key.ohms;
+    const decade = Math.floor(Math.log10(from));
+    for (let exponent = decade - 1; exponent <= decade + 1; exponent++) {
+      for (const base of E24) {
+        const to = Number(base + 'e' + (exponent - 1));
+        if (to === from || to < 1 || to > 1e7 || to < from / 2 || to > from * 2) continue;
+        const revised = keys.map(k => k === key ? { ...k, ohms: to } : k);
+        const trial = evaluate(pullup, revised, fullScale, margin);
+        if (!trial.conflicts.length) {
+          suggestions.push({ resistor: key.resistor, from, to, clearance: trial.clearance });
+        }
+      }
+    }
+  }
+  const change = s => Math.abs(s.to - s.from) / s.from;
+  suggestions.sort((a, b) => change(a) - change(b) || b.clearance - a.clearance);
+  return suggestions.slice(0, 5);
+}
+
+/** 检查稳定读数区间。clearance 为最小空码数，是否重叠请检查 conflicts。 */
+function analyze(circuit, options = {}) {
+  const { bits = 12, margin = 2, tolerance } = options;
+  if (!Number.isInteger(bits) || bits < 2 || bits > 24) throw new Error('ADC 位数须为 2–24 的整数');
+  const fullScale = 2 ** bits - 1;
+  if (!Number.isInteger(margin) || margin < 0 || margin > fullScale) {
+    throw new Error('ADC 余量须为 0 至满量程之间的整数码数');
+  }
+  const { pullup, keys } = readCircuit(circuit, tolerance);
+  const result = evaluate(pullup, keys, fullScale, margin);
+  const suggestions = suggest(pullup, keys, fullScale, margin, result.conflicts);
+  return { bits, margin, ...result, suggestions };
+}
+
+return analyze;
+})();
+
+const check = ((extractCircuit, analyze) => {
+
+
+
+function check(data, options = {}, source = 'input.enet') {
+  let circuit;
+  try {
+    circuit = extractCircuit(data, options);
+    const analysis = analyze(circuit, options);
+    // 每个候选都重新跑整组分析，离线页面不需要再访问原理图。
+    for (const s of analysis.suggestions) {
+      const keys = circuit.keys.map(k => k.resistor === s.resistor ? {...k, ohms:s.to} : k);
+      const revised = analyze({...circuit, keys}, options);
+      if (revised.conflicts.length) throw new Error('候选阻值复查失败');
+      s.states = revised.states;
+    }
+    const status = analysis.conflicts.length ? 'conflict' : 'pass';
+    return {source, status, reason:'', circuit, analysis};
+  } catch (err) {
+    return {source, status:'review', reason:err.message, circuit:circuit??null, analysis:null};
+  }
+}
+
+return check;
+})(extractCircuit, analyze);
+
+const renderReport = (() => {
+// This function is also embedded in the standalone report. Keep it dependency-free.
+function reportPanel(result, selected = -1, focus = 0) {
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  const number = value => Number.isFinite(value) ? value : 0;
+  const digits = value => String(Number(value.toPrecision(6)));
+  const ohms = value => {
+    if (!Number.isFinite(value)) return '未注明';
+    const [factor, unit] = value >= 1e6 ? [1e6, 'MΩ'] : value >= 1e3 ? [1e3, 'kΩ'] : [1, 'Ω'];
+    return digits(value / factor) + ' ' + unit;
+  };
+  const tolerance = t => Number.isFinite(t) ? '±' + digits(100 * t) + '%' : '未注明';
+  const name = s => s.keys.map(esc).join(' + ') || '空闲';
+  const span = s => esc(s.low) + '–' + esc(s.high);
+  const { analysis, circuit } = result;
+  const review = message => `
+    <section class="card verify">
+      <div class="verify-icon" aria-hidden="true">?</div>
+      <div><span class="pill review">待复核</span>
+        <h1>还不能判断是否会误触</h1>
+        <p class="reason">${esc(message || '缺少可核实的电路信息。')}</p>
+        ${circuit?.net ? `<p>当前网络 <code>${esc(circuit.net)}</code></p>` : ''}
+        <hr>
+        <h2>复核后再运行检查</h2>
+        <p>对照原理图确认 ADC 网络、上拉和各按键的接线，核实电阻阻值与容差。改图后请重新导出网表。</p>
+      </div>
+    </section>`;
+  if (result.status === 'review' || !analysis?.states?.length || !circuit?.keys?.length) {
+    return review(result.reason);
+  }
+
+  const base = analysis.states;
+  const byId = new Map(base.map(s => [s.id, s]));
+  const conflicts = analysis.conflicts || [];
+  if (!!conflicts.length !== (result.status === 'conflict') || !['conflict', 'pass'].includes(result.status)) {
+    return review('检测状态和冲突记录不一致，请核对输入文件。');
+  }
+
+  // Compare only pairs that include at least one single key, as in the analyzer.
+  const gap = (a, b) => Math.max(b.low - a.high, a.low - b.high) - 1;
+  const closest = () => {
+    let best, smallest = Infinity;
+    for (const a of base.filter(s => s.keys.length === 1)) {
+      for (const b of base) {
+        if (a !== b && gap(a, b) < smallest) {
+          smallest = gap(a, b);
+          best = [a, b];
+        }
+      }
+    }
+    return best;
+  };
+  const first = pair => {
+    const [one, two] = pair;
+    return two?.keys?.length > one?.keys?.length ? [two, one] : pair;
+  };
+  const entry = conflicts[focus] || conflicts[0];
+  const original = first((entry ? [byId.get(entry.a), byId.get(entry.b)] : closest()) || []);
+  if (!original[0] || !original[1]) return review('缺少可对照的按键读数。');
+
+  const suggestions = (analysis.suggestions || []).filter(s =>
+    s.states?.length === base.length && s.states.every(state => byId.has(state.id)));
+  const trial = entry ? suggestions[selected] : null;
+  const active = trial ? new Map(trial.states.map(s => [s.id, s])) : byId;
+  const [a, b] = original.map(s => active.get(s.id));
+  const min = Math.max(a.low, b.low);
+  const max = Math.min(a.high, b.high);
+  const overlap = min <= max;
+  const title = trial ? '换阻后，单键与其他状态的区间已分开'
+    : !entry ? '未发现单键识别冲突'
+    : a.keys.length === 2 && b.keys.length === 1
+      ? `同时按下 ${name(a)}，可能误判为 ${name(b)}`
+      : `${name(a)} 与 ${name(b)} 的读数有重叠`;
+  const minGap = number(trial ? trial.clearance : analysis.clearance);
+  const body = trial
+    ? `仅试算 ${esc(trial.resistor)} 从 ${ohms(trial.from)} 改为 ${ohms(trial.to)}，全部受检组合最少间隔 ${minGap} 个空码。`
+    : entry
+      ? `${esc(conflicts.length)} 组读数存在重叠。当前两种状态都可能读到 ${min}–${max}，仅凭读数无法可靠区分。`
+      : `在当前参数下，单键与其他受检状态之间最少相隔 ${minGap} 个空码。`;
+
+  const options = conflicts.length > 1 ? `
+    <label class="picker">冲突组
+      <select aria-label="查看冲突组" id="conflict-picker">
+        ${conflicts.map(({a, b}, i) => `<option value="${i}" ${i === focus ? 'selected' : ''}>${i+1} · ${esc(a)} / ${esc(b)}</option>`).join('')}
+      </select>
+    </label>` : '';
+  // Keep one axis for the two original states and their proposed replacements.
+  const focusStates = [...original, a, b];
+  const l = Math.min(...focusStates.map(s => s.low));
+  const h = Math.max(...focusStates.map(s => s.high));
+  const full = 2 ** number(analysis.bits);
+  const pad = Math.max(4, Math.ceil((h-l+1) * 0.19));
+  const left = Math.max(0, l-pad), right = Math.min(full-1, h+pad);
+  const scale = 100 / Math.max(1, right - left + 1);
+  const position = (low, high) => `left:${number((low-left)*scale)}%;width:${number((high-low+1)*scale)}%`;
+  const ticks = Array.from({length: 5}, (_, i) => Math.round(left + i * (right-left) / 4));
+  const bar = (s, i) => `
+    <div class="state">
+      <div class="label"><strong>${name(s)}</strong><small>${['空闲','单键','双键'][s.keys.length] || ''}</small></div>
+      <div class="track" aria-hidden="true">
+        ${trial ? `<div class="old" style="${position(original[i].low,original[i].high)}"></div>` : ''}
+        <div class="band color${i}" style="${position(s.low, s.high)}"></div>
+        ${overlap ? `<div class="overlap" style="${position(min,max)}"></div>` : ''}
+        <div class="point" style="left:${number((s.mid-left+.5)*scale)}%"></div>
+      </div>
+      <div class="readout"><strong>${span(s)}</strong><small>${trial ? '原 ' + span(original[i]) : '标称 ' + esc(s.mid)}</small></div>
+    </div>`;
+  const chart = `
+    <section class="card ranges" aria-label="两种状态的 ADC 读数区间">
+      <div class="section-head"><h2>${trial ? '换阻前后对比' : entry ? '冲突定位' : '最接近的两种状态'}</h2>${options}</div>
+      <div class="legend">
+        <span><i class="sample"></i>标称读数</span>
+        ${trial ? '<span><i class="previous"></i>原始区间</span>' : ''}
+        <span><i class="${overlap ? 'danger-sample' : 'safe-sample'}"></i>${overlap ? '重叠 ' + (max-min+1) + ' 个码值' : '相隔 ' + gap(a,b) + ' 个空码'}</span>
+      </div>
+      <div class="plot">
+        ${bar(a, 0)}${bar(b, 1)}
+        <div class="axis" aria-hidden="true"><span>ADC 码值</span><div>${ticks.map(t => `<span>${t}</span>`).join('')}</div><span>取值范围</span></div>
+      </div>
+      <div class="note">${overlap ? '斜纹区域表示两种状态都可能出现的读数。' : trial ? '灰色短条为原始范围，彩色条为换阻后的估算范围。' : '这里放大了间隔最小的一组读数。'}空码指两个区间之间未被占用的整数码值。</div>
+    </section>`;
+
+  const stats = `<dl class="inputs">
+    <div><dt>采样网络</dt><dd>${esc(circuit.net)}</dd></div>
+    <div><dt>上拉 ${esc(circuit.pullup.ref)}</dt><dd>${ohms(circuit.pullup.ohms)} · ${tolerance(circuit.pullup.tolerance)}</dd></div>
+    <div><dt>ADC 分辨率</dt><dd>${esc(analysis.bits)} 位</dd></div>
+    <div><dt>额外余量</dt><dd>±${esc(analysis.margin)} 码</dd></div>
+  </dl>`;
+  const advice = entry ? `
+    <section class="card advice">
+      <div class="section-head"><h2>换阻试算</h2>
+        ${trial ? '<button type="button" data-trial="-1" class="restore">恢复原始值</button>' : '<span class="label-small">E24 标准阻值</span>'}
+      </div>
+      ${suggestions.length ? `<p>每次只换一只电阻。以下方案均已复算全部受检组合。</p>
+        <div class="choices">
+          ${suggestions.map((s,i) => `<button type="button" data-trial="${i}" class="choice" aria-pressed="${selected === i}">
+            <span class="replacement"><strong>${esc(s.resistor)}</strong> ${ohms(s.from)} <span aria-hidden="true">→</span> ${ohms(s.to)}</span>
+            <span class="detail">最小间隔 ${esc(s.clearance)} 个空码</span><span class="trial-link">${selected === i ? '当前试算' : '预览 ›'}</span>
+          </button>`).join('')}
+        </div>` :
+        '<p>在候选范围内，调整一只支路电阻无法消除全部已知冲突。请复核阻值、按键数量和采样要求。</p>'}
+    </section>`
+    : `<section class="card advice">
+      <div class="section-head"><h2>检查范围</h2></div>
+      <div class="totals">
+      ${['空闲','单键','双键'].map((label,i) => `<div><strong>${base.filter(s => s.keys.length === i).length}</strong>${label}状态</div>`).join('')}
+      </div><p>已逐一比较每个单键与其他单键、双键和空闲状态。更换电阻或调整采样参数后，请重新检查。</p>
+      </section>`;
+
+  const changed = key => trial && key.resistor === trial.resistor;
+  const branchRows = circuit.keys.map(k => `
+    <tr${changed(k) ? ' class="changed"' : ''}>
+      <th scope="row">${esc(k.ref)}</th><td>${esc(k.resistor)}</td>
+      <td>${changed(k) ? `<s>${ohms(k.ohms)}</s> ${ohms(trial.to)}` : ohms(k.ohms)}</td>
+      <td>${tolerance(k.tolerance)}</td>
+    </tr>`).join('');
+  const trouble = new Set(conflicts.flatMap(c => [c.a,c.b]));
+  const stateRows = Array.from(active.values()).sort((x,y) => x.mid-y.mid).map(s => {
+    const old = byId.get(s.id);
+    const flagged = !trial && trouble.has(s.id);
+    const onChart = s.id === a.id || s.id === b.id;
+    return `<tr${onChart ? ' class="focus-row"' : ''}>
+      <th scope="row">${name(s)}</th><td>${esc(s.mid)}</td><td>${span(s)}</td>
+      ${trial ? `<td>${span(old)}</td>` : ''}
+      <td>${flagged ? '<span class="warn">区间重叠</span>' : s.keys.length === 1 ? '可区分' : '与单键分开'}</td>
+    </tr>`;
+  }).join('');
+  return `
+    <section class="summary ${overlap ? 'risk' : 'ok'}" aria-live="polite">
+      <div class="finding">
+        <span class="pill">${overlap ? '发现冲突' : trial ? '试算通过' : '检查通过'}</span>
+        <h1>${title}</h1><p>${body}</p>
+      </div>
+      ${stats}
+    </section>
+    <div class="columns">${chart}${advice}</div>
+    <div class="columns lower">
+      <section class="card">
+        <div class="section-head"><h2>全部读数</h2><span class="label-small">${base.length} 种状态 · 按标称值排序</span></div>
+        <div class="scroll"><table aria-label="全部读数"><thead><tr><th>按键</th><th>标称值</th><th>${trial ? '试算范围' : '读数范围'}</th>${trial ? '<th>原始范围</th>' : ''}<th>判定</th></tr></thead>
+        <tbody>${stateRows}</tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2>按键支路</h2><span class="label-small">${circuit.keys.length} 个按键</span></div>
+        <div class="scroll"><table aria-label="按键支路"><thead><tr><th>按键</th><th>电阻</th><th>阻值</th><th>容差</th></tr></thead><tbody>${branchRows}</tbody></table></div>
+      </section>
+    </div>`;
+}
+
+
+const css = `
+:root{--ink:#142638;--soft:#536578;--edge:#dce4eb;--teal:#006e66;--mint:#e3f5f0;--red:#ac341e;--peach:#ffebe5;--blue:#2b65bf;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:14px/1.6 system-ui,"Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.container{max-width:1224px;width:94%;margin:auto}
+header{background:var(--paper);border-bottom:1px solid var(--edge)}
+nav,.brand,.section-head,.legend,.legend span,.summary,.totals,.verify,.axis,.source{display:flex;align-items:center}
+nav,.summary,.section-head,.axis{justify-content:space-between}
+nav{min-height:62px;gap:18px}
+.brand{gap:10px;font-size:15px;font-weight:600;white-space:nowrap}
+.brand b{font-size:20px;letter-spacing:-.6px}
+.brand em{width:4px;height:4px;background:#8ca0b0;border-radius:50%}
+.source{min-width:0;gap:14px;color:var(--soft);font-size:13px}
+.source code{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-width:0}
+button,select{font:inherit;color:inherit;background:var(--paper);cursor:pointer;border-radius:8px;border:1px solid var(--edge);padding:6px 12px;white-space:nowrap}
+button:hover,select:hover{border-color:var(--teal);color:var(--teal)}
+:focus-visible{outline:3px solid #5098e6;outline-offset:3px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(20px,2vw,27px);line-height:1.38;letter-spacing:-.025em;margin:7px 0 5px}
+h2{font-size:17px;letter-spacing:-.02em}
+.summary{gap:30px;padding:24px 0 23px}
+.pill{display:inline-flex;gap:7px;align-items:center;border-radius:24px;padding:3px 10px;font-size:12px;font-weight:650}
+.pill:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.risk .pill{color:var(--red);background:var(--peach)}
+.ok .pill{color:var(--teal);background:var(--mint)}
+.review{color:#8f4b01;background:#fff0ce}
+p,.detail,.label-small,.axis,.note,.legend,dt,small,.picker,footer{color:var(--soft)}
+.inputs{display:grid;grid-template-columns:minmax(100px,1fr) minmax(165px,1fr);gap:10px 22px;flex:0 0 32%;border-left:1px solid #ccd6de;padding-left:30px}
+dd{font-weight:650}
+dt,.label-small,small,.detail,.axis{font-size:12px}
+.columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);gap:18px;align-items:start}
+.card{min-width:0;padding:21px 23px;background:var(--paper);border:1px solid var(--edge);border-radius:16px;box-shadow:0 3px 8px #22355504}
+.ranges{display:flex;flex-direction:column;align-self:stretch}
+.section-head{gap:10px;min-height:29px;flex-wrap:wrap}
+.picker,select{font-size:13px}
+select{max-width:170px;padding:4px 6px}
+.legend{flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:13px}
+.legend span{gap:7px}
+.sample,.point{height:11px;width:11px;border-radius:50%;background:var(--ink)}
+.danger-sample,.safe-sample,.previous{display:block;height:10px;width:20px;border-radius:2px}
+.danger-sample,.overlap{background:repeating-linear-gradient(130deg,#d35236 0 4px,#f18e72 4px 7px)}
+.safe-sample{background:var(--teal)}
+.previous,.old{background:#a5b0bc}
+.plot{margin:16px 0 19px;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px}
+.state,.axis{display:grid;align-items:center;grid-template-columns:18% minmax(0,1fr) 21%;gap:9px}
+.state{min-height:58px}
+.state strong{display:block;font-weight:640;font-size:15px}
+.label,.readout{line-height:1.4}
+.readout,.axis>span:last-child{text-align:right}
+.track{position:relative;height:29px;border-radius:5px;background:#eff3f6}
+.band,.point,.overlap,.old{position:absolute;top:0;height:100%}
+.band{border-radius:4px}
+.old{top:calc(100% + 4px);height:5px;border-radius:2px}
+.color0{background:#79aaf4}
+.color1{background:#5acbb4}
+.point{top:50%;height:12px;width:12px;border:2px solid var(--paper);transform:translate(-50%,-50%)}
+.axis>div{display:flex;justify-content:space-between}
+.note{font-size:13px;border-top:1px solid var(--edge);padding-top:14px}
+.restore{font-size:13px;color:var(--teal);border:0;background:var(--mint);padding:4px 9px}
+.advice p{font-size:13px;margin:8px 0 12px}
+.choices{display:grid;gap:8px}
+.choice{white-space:normal;display:grid;align-items:center;grid-template-columns:1fr auto;text-align:left;column-gap:6px;padding:8px 12px;border-radius:10px}
+.choice[aria-pressed=true]{background:var(--mint);border-color:var(--teal)}
+.replacement{font-size:14px;font-weight:510}
+.replacement strong{margin-right:6px}
+.trial-link{grid-column:2;grid-row:1/3;font-size:13px;font-weight:600;color:var(--teal)}
+.totals{gap:12px;margin:20px 0}
+.totals div{flex:1;padding:12px 3px;text-align:center;background:#f3f7fa;font-size:13px;color:var(--soft);border-radius:9px}
+.totals strong{display:block;font-size:24px;color:var(--ink)}
+.lower{margin-top:18px}
+.scroll{overflow:auto;margin-top:14px}
+table{width:100%;font-size:13px;border-collapse:collapse;text-align:left}
+thead{background:#f4f7f9;color:var(--soft)}
+th,td{padding:9px 8px;border-bottom:1px solid #ebeff3;font-weight:450;white-space:nowrap}
+tbody th{font-weight:600}
+.warn{color:var(--red);font-weight:600}
+.focus-row{background:#f3f8fe}
+.changed{background:var(--mint);color:var(--teal)}
+s{color:var(--soft)}
+.verify{margin-top:26px;padding:36px;align-items:start;gap:20px}
+.verify h1{margin-top:14px}
+.verify .reason{white-space:pre-wrap;color:#8f4b01;margin:10px 0;font-size:16px}
+.verify-icon{background:#fff0ce;color:#8f4b01;border-radius:14px;width:58px;height:58px;text-align:center;font:600 30px/58px system-ui;flex:none}
+hr{border:0;border-top:1px solid var(--edge);margin:24px 0}
+footer{padding:22px 0 28px;font-size:13px}
+footer strong{color:var(--ink)}
+@media(max-width:940px){
+ .columns{grid-template-columns:1fr}.summary{align-items:start;flex-direction:column;gap:18px}
+ .inputs{border:0;padding:0;width:100%;grid-template-columns:repeat(4,1fr)}
+ .choices{grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr))}
+}
+@media(max-width:620px){
+ nav{align-items:start;gap:12px;padding:12px 0;flex-direction:column}.source{width:100%;justify-content:space-between}
+ .inputs{grid-template-columns:repeat(2,1fr)}.summary{padding:16px 0}.card{padding:16px}
+ .state,.axis{grid-template-columns:1fr 1fr;gap:8px}.state{margin-bottom:12px}.track{grid-column:1/3;grid-row:2;height:23px}
+ .label small,.readout small{display:block}.axis>div{grid-column:1/3;grid-row:1}.axis>span{display:none}
+ .verify-icon{display:none}.axis>div span:nth-child(even){display:none}
+}
+@media print{
+ @page{margin:12mm}body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ nav button,.restore,.trial-link,.choice[aria-pressed=false],.picker,.advice:has(.choices):not(:has([aria-pressed=true])){display:none}
+ .container{width:100%}.card{box-shadow:none;break-inside:avoid}.columns{display:block}.advice,.lower .card{margin-top:14px}
+ .scroll{overflow:visible}tr{break-inside:avoid}.lower .card{break-inside:auto}.source code,th,td{white-space:normal}
+}`;
+
+function renderReport(result) {
+  // The same document works with no JavaScript. Only preview and print need it.
+  const source = String(result.source || '未命名网表').split(/[\\/]/).pop();
+  const escaped = source.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const { status, reason, analysis, circuit } = result;
+  const data = JSON.stringify({ status, source, reason, analysis, circuit }).replaceAll('<','\\u003c').replaceAll('>','\\u003e')
+    .replaceAll('&','\\u0026').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
+  return `<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>KeySense · ADC 按键检查 · ${escaped}</title>
+<style>${css}</style></head><body>
+<header><nav class="container" aria-label="检查报告">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#12324b"/>
+      <path d="M6 22H12V11H21V22H28" fill="none" stroke="#6de6cb" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="21" cy="11" r="3" fill="white"/>
+    </svg>
+    <b>KeySense</b><em></em>ADC 按键检查
+  </div>
+  <div class="source"><code>${escaped}</code><button type="button" id="print">打印报告</button></div>
+</nav></header>
+<main class="container" id="panel">${reportPanel(result)}</main>
+<footer class="container"><strong>估算条件</strong>　上拉与 ADC 参考电压同源，各支路为理想常开双端按键。只比较单键与其余单键、双键及空闲状态。<br>
+结果为静态估算，未计入触点电阻、抖动或动态响应。试算保留原容差，不改写工程。改图后请重新核验，并在实物上确认。</footer>
+<script type="application/json" id="model">${data}<\/script>
+<script>
+(() => {
+  const render = ${reportPanel.toString()};
+  const panel = document.getElementById('panel');
+  const model = JSON.parse(document.getElementById('model').textContent);
+  let selected = -1, focus = 0;
+  document.getElementById('print').addEventListener('click', () => window.print());
+  panel.addEventListener('click', event => {
+    const button = event.target.closest('button[data-trial]');
+    if (!button) return;
+    selected = Number(button.dataset.trial);
+    panel.innerHTML = render(model, selected, focus);
+    panel.querySelector('[data-trial="' + Math.max(0, selected) + '"]')?.focus({preventScroll:true});
+  });
+  panel.addEventListener('change', event => {
+    if (event.target.id !== 'conflict-picker') return;
+    focus = Number(event.target.value);
+    panel.innerHTML = render(model, selected, focus);
+    document.getElementById('conflict-picker')?.focus({preventScroll:true});
+  });
+})();
+<\/script></body></html>`;
+}
+
+return renderReport;
+})();
+// 构建时注入与命令行相同的检查和渲染函数，网页无需模块加载或服务端。
+function startWeb(check, renderReport, samples) {
+  const get = id => document.getElementById(id);
+  const form = get('options');
+  const field = name => form.elements.namedItem(name);
+  const frame = get('report');
+  const download = get('download');
+  const examples = document.querySelectorAll('[data-case]');
+  let current, report, revision = 0;
+
+  function readSettings() {
+    const text = name => field(name).value.trim();
+    return {
+      net: text('net'), vcc: text('vcc'), gnd: text('gnd'),
+      sense: text('sense') || undefined,
+      bits: field('bits').valueAsNumber, margin: field('margin').valueAsNumber,
+      tolerance: text('tolerance') ? field('tolerance').valueAsNumber / 100 : undefined,
+    };
+  }
+
+  // 内嵌预览使用独立来源。只接收自身报告的高度，不能访问宿主页或其他网表。
+  window.addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || event.origin !== 'null') return;
+    const height = event.data?.keySenseHeight;
+    if (Number.isFinite(height)) frame.style.height = Math.max(240, Math.min(16000, height)) + 'px';
+  });
+  function preview(html) {
+    const css = '<style>header{display:none}.container{width:100%;max-width:none}.summary{padding:17px 0}.verify{margin-top:16px}body{overflow-x:hidden}</style>';
+    const resize = `<script>
+      const notify = () => parent.postMessage({keySenseHeight: Math.ceil(document.body.getBoundingClientRect().height)+2}, '*');
+      new ResizeObserver(notify).observe(document.body);
+      notify();
+    <\/script>`;
+    frame.srcdoc = html.replace('</head>', css + '</head>').replace('</body>', resize + '</body>');
+    frame.hidden = false;
+  }
+
+  function failed(reason) {
+    current = null;
+    report = '';
+    frame.hidden = true;
+    frame.removeAttribute('srcdoc');
+    download.disabled = true;
+    get('dirty').hidden = true;
+    get('alert').textContent = reason;
+    get('alert').hidden = false;
+    get('summary').textContent = '等待载入网表';
+  }
+
+  function recalculate() {
+    if (!current) return;
+    const options = readSettings();
+    const result = check(current.data, options, current.source);
+    report = renderReport(result);
+    const { net, vcc, gnd, bits, margin, tolerance, sense } = options;
+    const tol = tolerance === undefined ? '采用网表容差' : '缺省容差 ±' + field('tolerance').value + '%';
+    get('summary').textContent = [net, sense, vcc + ' / ' + gnd, bits + ' 位', '余量 ±' + margin + ' 码', tol,
+      '常开双端按键 · 共用上拉 · 参考同源'].filter(Boolean).join('　');
+    get('alert').hidden = true;
+    get('dirty').hidden = true;
+    get('settings').open = false;
+    get('filename').textContent = current.source;
+    get('filename').title = current.source;
+    download.disabled = false;
+    preview(report);
+  }
+
+  function selectExample(id) {
+    ++revision;
+    form.reset();
+    current = { source: id + '.enet', data: samples[id] };
+    for (const button of examples) button.setAttribute('aria-pressed', String(id === button.dataset.case));
+    recalculate();
+  }
+
+  for (const button of examples) button.addEventListener('click', () => selectExample(button.dataset.case));
+  get('open').addEventListener('click', () => get('file').click());
+  get('file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const ticket = ++revision;
+    event.target.value = '';
+    for (const button of examples) button.setAttribute('aria-pressed', 'false');
+    get('filename').textContent = file.name;
+    get('filename').title = file.name;
+    download.disabled = true;
+    frame.hidden = true;
+    current = null;
+    if (!/\.enet$/i.test(file.name)) return failed('请选择嘉立创 EDA 专业版导出的 .enet 网表。');
+    let data;
+    try {
+      data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+    } catch {
+      if (ticket === revision) failed('网表读取失败，请检查文件是否为 UTF-8 编码的完整 .enet 网表。');
+      return;
+    }
+    if (ticket !== revision) return;
+    form.reset();
+    current = { source: file.name, data };
+    recalculate();
+  });
+
+  form.addEventListener('input', () => {
+    if (current) {
+      get('dirty').hidden = false;
+      download.disabled = true;
+    }
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    recalculate();
+  });
+  get('restore-options').addEventListener('click', () => {
+    form.reset();
+    recalculate();
+  });
+  download.addEventListener('click', () => {
+    if (!current || !report || download.disabled) return;
+    const url = URL.createObjectURL(new Blob([report], {type: 'text/html;charset=UTF-8'}));
+    const link = document.createElement('a');
+    const stem = current.source.replace(/\.enet$/i, '').replace(/[^\p{L}\p{N}._-]+/gu,'_').slice(0,90);
+    link.href = url;
+    link.download = 'KeySense-' + stem + '.html';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+
+  selectExample('conflict');
+}
+
+startWeb(check, renderReport, JSON.parse(document.getElementById('samples').textContent));
+})();</script>
+</body>
+</html>
