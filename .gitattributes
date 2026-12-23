@@ -1,0 +1,8 @@
+* text=auto
+*.html text eol=lf
+*.mjs text eol=lf
+*.enet text eol=lf
+*.esch2 text eol=lf
+*.eprj3 text eol=lf
+*.png binary
+*.mp4 binary

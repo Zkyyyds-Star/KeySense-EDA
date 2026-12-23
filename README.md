@@ -34,6 +34,7 @@ node cli.mjs examples/conflict.enet --net ADC_KEY --bits 12 --margin 2 --expect 
 
 ```sh
 node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board1 --expect 3
+node tools/verify-project.mjs
 ```
 
 工具取磁盘上已保存的版本，复制工程设计文件到临时目录，用独立的无界面会话打开副本，等图页加载完成后调用 `eda.sch_ManufactureData.getNetlistFile('KeySense','JLCEDA')`。结束后关闭本次会话。多板时用 `--sheet` 指定板名、原理图名或图页 UUID；导出范围为所选原理图。原工程不写回。

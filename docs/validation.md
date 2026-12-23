@@ -28,6 +28,8 @@ node --test
 
 保留 `examples/KeySense-ADC-3keys/` 的完整目录。将 `lceda-pro` 加入 PATH，或用 `--cli` 指定可执行文件。工具会在临时副本上启动无界面会话。
 
+要一次核对全部四张板，配置好 PATH 或环境变量 `LCEDA_CLI` 后运行 `node tools/verify-project.mjs`。它会分别调用真实工程导出和离线网表分析，跳过来源名称后对比其余全部字段，最后核对 Board1 换阻预览与 Board2 七种状态的区间。也可以只运行一张板。
+
 ```sh
 node cli.mjs examples/KeySense-ADC-3keys/KeySense-ADC-3keys.eprj3 --sheet Board1
 ```
